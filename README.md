@@ -1,2 +1,33 @@
-# 3d-racing-game
-A realistic 3D browser racing game built with Three.js
+# Sector VI
+
+A browser first-person shooter built with Three.js. Hold a desert outpost against waves of hostile troops across dunes, banded sandstone buildings, and furnished interiors.
+
+## Run
+
+The game is static. Serve the repository root with any HTTP server (ES modules and asset loading do not work from `file://`):
+
+```
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000 and click to start.
+
+Three.js 0.160.0 is loaded from unpkg through the import map in `index.html`, so an internet connection is needed.
+
+## Controls
+
+- WASD move, Shift sprint, Space jump
+- Mouse aim, left click fire, R reload
+- 1 M4A1 · 2 AK-47 · 3 AWM · 4 Glock 19 · 5 M17
+
+## Project layout
+
+- `index.html` – page, HUD, start overlay, import map
+- `src/game.js` – scene, terrain, buildings, weapons, troop AI, player controls
+- `assets/models/` – optional `.glb` weapon models
+
+## Weapon models
+
+Each weapon loads `assets/models/<id>.glb` if present (`m4a1`, `ak47`, `awm`, `glock19`, `m17`). The model is scaled to fit and should have its barrel pointing down the −Z axis. If a file is missing or fails to load, a built-in placeholder model is used.
+
+Only add models whose licenses allow redistribution in this repository.

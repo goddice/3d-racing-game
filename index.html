@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sector VI</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: Arial, Helvetica, sans-serif; }
+    canvas { display: block; }
+    #hud { position: fixed; inset: 0; pointer-events: none; color: #f3e9d2; text-shadow: 1px 1px 2px #000; }
+    #title { position: absolute; top: 12px; left: 16px; font-size: 22px; font-weight: bold; letter-spacing: 3px; }
+    #stats { position: absolute; bottom: 16px; left: 16px; font-size: 18px; line-height: 1.5; }
+    #weapon { position: absolute; bottom: 16px; right: 16px; font-size: 18px; text-align: right; line-height: 1.5; }
+    #crosshair { position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 2px #000; }
+    #hit { position: absolute; top: 50%; left: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border: 2px solid #ff4d4d; border-radius: 50%; opacity: 0; transition: opacity 0.15s; }
+    #overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(20, 14, 8, 0.85); color: #f3e9d2; text-align: center; cursor: pointer; }
+    #overlay h1 { font-size: 64px; letter-spacing: 8px; margin: 0 0 12px; color: #e0a64a; }
+    #overlay p { font-size: 18px; line-height: 1.6; max-width: 640px; }
+    #overlay .hint { color: #bfae8a; margin-top: 24px; }
+    #gameover { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 48px; color: #ff6b6b; background: rgba(0,0,0,0.5); }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="hud">
+    <div id="title">SECTOR VI</div>
+    <div id="crosshair"></div>
+    <div id="hit"></div>
+    <div id="stats">
+      <div>HEALTH: <span id="health">100</span></div>
+      <div>KILLS: <span id="kills">0</span></div>
+    </div>
+    <div id="weapon">
+      <div id="weaponName">M4A1</div>
+      <div>AMMO: <span id="ammo">30</span> / <span id="reserve">120</span></div>
+    </div>
+    <div id="gameover">MISSION FAILED</div>
+  </div>
+  <div id="overlay">
+    <h1>SECTOR VI</h1>
+    <p>Hold the desert outpost. Hostile troops are closing in across the dunes.</p>
+    <p>WASD move &middot; Mouse aim &middot; Left click fire &middot; R reload &middot; Shift sprint &middot; Space jump</p>
+    <p>1 M4A1 &middot; 2 AK-47 &middot; 3 AWM &middot; 4 Glock 19 &middot; 5 M17</p>
+    <p class="hint">Click to start</p>
+  </div>
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>

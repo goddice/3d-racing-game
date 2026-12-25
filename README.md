@@ -18,12 +18,20 @@ Open http://localhost:8000 and click to play. Three.js is loaded from unpkg via 
 ### Controls
 
 - WASD move, Shift sprint, Space jump, mouse look
-- Left mouse fire, right mouse scope (AWM), R reload, 1-5 switch weapon
+- Left mouse fire, right mouse scope (AWM and SVD), R reload, 1/2 switch between primary and sidearm, F reset the firing range
 - T opens the Sector VI chat, Enter sends, Esc closes it
 
 ### Weapons
 
-M4A1, AK-47, AWM, Glock 19, and M17 (`WEAPONS` in `src/game.js`).
+Primaries: M4A1, AK-47, AWM, MP5, SVD, M249, Remington 870 (8-pellet shotgun).
+Sidearms: Glock 19, M17, Desert Eagle.
+
+Choose one primary and one sidearm in the loadout menu before deploying. Weapons are defined in `WEAPONS` in `src/game.js`.
+
+### Operations and training
+
+- Eight operations, each with its own location, layout, cover, cactus and dune placement, troop count and sky (the last one is a night mission). They are defined in `OPERATIONS` in `src/game.js`. Each mission is complete when all hostiles are down.
+- Firing Range: scored boards at 25, 50, 75, 100 and 150 m with no enemies. Press F to reset the boards.
 
 ### Assets
 

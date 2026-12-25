@@ -12,13 +12,33 @@ const ENEMY_RANGE = 70;
 const ENEMY_FIRE_INTERVAL = 1.8;
 const ENEMY_DAMAGE = 8;
 const SHOT_RANGE = 400;
+const RANGE_DISTANCES = [25, 50, 75, 100, 150];
+const RANGE_SPAWN = [0, 15];
+const BOARD_COLOR = 0xe8e0c8;
+const BOARD_HIT_COLOR = 0x555555;
 
 const WEAPONS = [
-  { name: 'M4A1', auto: true, rate: 0.085, damage: 22, mag: 30, reserve: 120, spread: 0.012, reload: 2.0, color: 0x3a3d33, barrel: 0.45, stock: 0.25 },
-  { name: 'AK-47', auto: true, rate: 0.1, damage: 30, mag: 30, reserve: 120, spread: 0.025, reload: 2.2, color: 0x4a4536, barrel: 0.5, stock: 0.3, wood: true },
-  { name: 'AWM', auto: false, rate: 1.4, damage: 150, mag: 5, reserve: 20, spread: 0.001, reload: 3.2, color: 0x2e3328, barrel: 0.7, stock: 0.35, scope: true },
-  { name: 'Glock 19', auto: false, rate: 0.18, damage: 18, mag: 15, reserve: 90, spread: 0.015, reload: 1.4, color: 0x1c1c1c, barrel: 0.2, stock: 0 },
-  { name: 'M17', auto: false, rate: 0.22, damage: 20, mag: 17, reserve: 85, spread: 0.015, reload: 1.5, color: 0x4a4d45, barrel: 0.22, stock: 0 },
+  { name: 'M4A1', role: 'primary', auto: true, rate: 0.085, damage: 22, mag: 30, reserve: 120, spread: 0.012, reload: 2.0, color: 0x3a3d33, barrel: 0.45, stock: 0.25 },
+  { name: 'AK-47', role: 'primary', auto: true, rate: 0.1, damage: 30, mag: 30, reserve: 120, spread: 0.025, reload: 2.2, color: 0x4a4536, barrel: 0.5, stock: 0.3, wood: true },
+  { name: 'AWM', role: 'primary', auto: false, rate: 1.4, damage: 150, mag: 5, reserve: 20, spread: 0.001, reload: 3.2, color: 0x2e3328, barrel: 0.7, stock: 0.35, scope: true },
+  { name: 'MP5', role: 'primary', auto: true, rate: 0.07, damage: 17, mag: 30, reserve: 120, spread: 0.018, reload: 1.9, color: 0x2a2a2a, barrel: 0.25, stock: 0.18 },
+  { name: 'SVD', role: 'primary', auto: false, rate: 0.9, damage: 90, mag: 10, reserve: 40, spread: 0.002, reload: 2.8, color: 0x3b3a2c, barrel: 0.6, stock: 0.35, wood: true, scope: true },
+  { name: 'M249', role: 'primary', auto: true, rate: 0.07, damage: 20, mag: 100, reserve: 200, spread: 0.03, reload: 4.5, color: 0x333630, barrel: 0.55, stock: 0.2 },
+  { name: 'Remington 870', role: 'primary', auto: false, rate: 0.85, damage: 12, pellets: 8, mag: 6, reserve: 30, spread: 0.05, reload: 3.0, color: 0x3d3a33, barrel: 0.5, stock: 0.3, wood: true },
+  { name: 'Glock 19', role: 'sidearm', auto: false, rate: 0.18, damage: 18, mag: 15, reserve: 90, spread: 0.015, reload: 1.4, color: 0x1c1c1c, barrel: 0.2, stock: 0 },
+  { name: 'M17', role: 'sidearm', auto: false, rate: 0.22, damage: 20, mag: 17, reserve: 85, spread: 0.015, reload: 1.5, color: 0x4a4d45, barrel: 0.22, stock: 0 },
+  { name: 'Desert Eagle', role: 'sidearm', auto: false, rate: 0.3, damage: 45, mag: 7, reserve: 35, spread: 0.012, reload: 1.8, color: 0xb0a58f, barrel: 0.25, stock: 0 },
+];
+
+const OPERATIONS = [
+  { name: 'Forward Operating Base', description: 'Fortified compound with sandbag cover.', building: [60, -40], cover: [0, 12], troops: 10, cacti: 14, dunes: 30, sky: 0xd9b98a, sun: 1.6, seed: 11 },
+  { name: 'Dune Crossing', description: 'Open sand and rolling dunes.', building: [-70, -60], cover: [-10, 10], troops: 10, cacti: 6, dunes: 50, sky: 0xe6c79a, sun: 1.8, seed: 22 },
+  { name: 'Oasis Village', description: 'Cactus-lined village with a banded house.', building: [40, -120], cover: [0, 10], troops: 14, cacti: 20, dunes: 20, sky: 0xcfc4a0, sun: 1.5, seed: 33 },
+  { name: 'Radar Installation', description: 'Hilltop station at dusk.', building: [-30, -110], cover: [8, 10], troops: 9, cacti: 8, dunes: 25, sky: 0xb8a7a0, sun: 1.0, seed: 44 },
+  { name: 'Supply Depot', description: 'Crate yards and a long warehouse.', building: [110, -30], cover: [-6, 10], troops: 11, cacti: 10, dunes: 35, sky: 0xd9b98a, sun: 1.6, seed: 55 },
+  { name: 'Canyon Pass', description: 'Narrow approach through rock and cactus.', building: [-100, -140], cover: [0, 12], troops: 13, cacti: 26, dunes: 60, sky: 0xe0a878, sun: 1.7, seed: 66 },
+  { name: 'Airstrip', description: 'Flat open ground under a pale sky.', building: [150, -110], cover: [0, 12], troops: 8, cacti: 4, dunes: 12, sky: 0xd0d8e0, sun: 1.9, seed: 77 },
+  { name: 'Night Outpost', description: 'Low light and heavy resistance.', building: [-140, -40], cover: [0, 12], troops: 15, cacti: 10, dunes: 20, sky: 0x2a2a3a, sun: 0.35, seed: 88 },
 ];
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -52,8 +72,51 @@ ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
+const worldGroup = new THREE.Group();
+scene.add(worldGroup);
+
 const colliders = [];
 const hittables = [];
+const troops = [];
+const rangeTargets = [];
+const kills = { count: 0 };
+
+function mulberry32(seed) {
+  return () => {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+let rng = Math.random;
+
+function clearWorld() {
+  for (const child of [...worldGroup.children]) {
+    worldGroup.remove(child);
+    child.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) o.material.dispose();
+    });
+  }
+  for (const t of tracers) {
+    scene.remove(t.line);
+    t.line.geometry.dispose();
+    t.line.material.dispose();
+  }
+  tracers.length = 0;
+  colliders.length = 0;
+  hittables.length = 0;
+  troops.length = 0;
+  rangeTargets.length = 0;
+}
+
+function setEnvironment(sky, sunIntensity) {
+  scene.background.set(sky);
+  scene.fog.color.set(sky);
+  sun.intensity = sunIntensity;
+}
 
 function addBox(size, pos, color, { solid = true } = {}) {
   const mesh = new THREE.Mesh(
@@ -63,7 +126,7 @@ function addBox(size, pos, color, { solid = true } = {}) {
   mesh.position.set(...pos);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
-  scene.add(mesh);
+  worldGroup.add(mesh);
   hittables.push(mesh);
   if (solid) {
     mesh.updateMatrixWorld();
@@ -109,11 +172,12 @@ function cabinet(x, z) {
   addBox([0.6, 1.4, 0.6], [x, 0.7, z], 0x6f7476);
 }
 
-const BUILDING = { x: 60, z: -40, width: 24, depth: 18, height: 14, band: 2, doorWidth: 3 };
-
-function buildBuilding() {
-  const { x: cx, z: cz, width: W, depth: D, height: H, band: BAND, doorWidth: DOOR_W } = BUILDING;
-  const DOOR_H = BAND;
+function buildBuilding(cx, cz) {
+  const W = 24;
+  const D = 18;
+  const H = 14;
+  const BAND = 2;
+  const DOOR_W = 3;
   const bandA = 0xc97c4a;
   const bandB = 0xe8d3a6;
 
@@ -125,7 +189,7 @@ function buildBuilding() {
     addBox([0.4, BAND, D], [cx - W / 2 + 0.2, y, cz], color);
     addBox([0.4, BAND, D], [cx + W / 2 - 0.2, y, cz], color);
     const frontZ = cz + D / 2 - 0.2;
-    if (y0 < DOOR_H) {
+    if (y0 < BAND) {
       const segW = (W - DOOR_W) / 2;
       addBox([segW, BAND, 0.4], [cx - W / 2 + segW / 2, y, frontZ], color);
       addBox([segW, BAND, 0.4], [cx + W / 2 - segW / 2, y, frontZ], color);
@@ -150,19 +214,19 @@ function buildBuilding() {
   crate(cx + 8.5, cz + 6);
 }
 
-function buildSandbags() {
+function buildCover(cx, cz) {
   for (let layer = 0; layer < 2; layer++) {
     for (let i = -6; i <= 6; i++) {
-      addBox([1.2, 0.6, 0.6], [i * 1.2, 0.3 + layer * 0.6, -12], 0x9c8a5a);
+      addBox([1.2, 0.6, 0.6], [cx + i * 1.2, 0.3 + layer * 0.6, cz], 0x9c8a5a);
     }
   }
 }
 
-function buildCacti(count) {
+function buildCacti(count, avoid) {
   for (let i = 0; i < count; i++) {
-    const x = (Math.random() * 2 - 1) * 200;
-    const z = (Math.random() * 2 - 1) * 200;
-    if (Math.hypot(x, z - 20) < 20) continue;
+    const x = (rng() * 2 - 1) * 200;
+    const z = (rng() * 2 - 1) * 200;
+    if (avoid.some(([ax, az, r]) => Math.hypot(x - ax, z - az) < r)) continue;
     addBox([0.5, 3, 0.5], [x, 1.5, z], 0x4f7a3a);
     addBox([0.9, 0.3, 0.3], [x + 0.35, 1.9, z], 0x4f7a3a, { solid: false });
     addBox([0.3, 0.9, 0.3], [x + 0.6, 2.3, z], 0x4f7a3a, { solid: false });
@@ -172,9 +236,9 @@ function buildCacti(count) {
 const duneMaterial = new THREE.MeshStandardMaterial({ color: 0xd6b27e, roughness: 1 });
 function buildDunes(count) {
   for (let i = 0; i < count; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const dist = 130 + Math.random() * 130;
-    const r = 8 + Math.random() * 17;
+    const angle = rng() * Math.PI * 2;
+    const dist = 130 + rng() * 130;
+    const r = 8 + rng() * 17;
     const dune = new THREE.Mesh(
       new THREE.SphereGeometry(r, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2),
       duneMaterial
@@ -182,14 +246,9 @@ function buildDunes(count) {
     dune.scale.y = 0.25;
     dune.position.set(Math.cos(angle) * dist, 0, Math.sin(angle) * dist);
     dune.receiveShadow = true;
-    scene.add(dune);
+    worldGroup.add(dune);
   }
 }
-
-buildBuilding();
-buildSandbags();
-buildCacti(14);
-buildDunes(30);
 
 const camoMaterials = [0xb8a070, 0x8c7550, 0x6e5a3c, 0xd4b98c].map(
   (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.9 })
@@ -199,14 +258,11 @@ const skinMaterial = new THREE.MeshStandardMaterial({ color: 0x9a6b45, roughness
 const gunMaterial = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.6 });
 const randomCamo = () => camoMaterials[Math.floor(Math.random() * camoMaterials.length)];
 
-const troops = [];
-const kills = { count: 0 };
-
 function makeTroop(x, z, yaw) {
   const group = new THREE.Group();
   group.position.set(x, 0, z);
   group.rotation.y = yaw;
-  scene.add(group);
+  worldGroup.add(group);
 
   const torsoMaterial = new THREE.MeshStandardMaterial({ color: 0xa08a5c, roughness: 0.9 });
   const troop = { group, torsoMaterial, hp: 100, alive: true, cooldown: 1 + Math.random() * 2, flash: 0 };
@@ -234,15 +290,58 @@ function makeTroop(x, z, yaw) {
   troops.push(troop);
 }
 
-[
-  [-12, -30, 0.3], [-4, -45, 0.1], [8, -38, -0.2], [18, -52, 0.4],
-  [30, -30, -0.5], [36, -62, 0.2], [-20, -60, 0.6], [45, -80, 0],
-  [70, -75, 0.1], [78, -30, -0.3], [10, -70, 0.5], [-30, -40, 0.8],
-].forEach(([x, z, yaw]) => makeTroop(x, z, yaw));
+function buildMission(op) {
+  clearWorld();
+  rng = mulberry32(op.seed);
+  setEnvironment(op.sky, op.sun);
+
+  const [bx, bz] = op.building;
+  const spawn = [bx, bz + 30];
+  buildBuilding(bx, bz);
+  buildCover(bx + op.cover[0], bz + op.cover[1]);
+  buildCacti(op.cacti, [[spawn[0], spawn[1], 20], [bx, bz, 20]]);
+  buildDunes(op.dunes);
+
+  let placed = 0;
+  for (let attempt = 0; placed < op.troops && attempt < op.troops * 20; attempt++) {
+    const x = bx + (rng() * 2 - 1) * 40;
+    const z = bz + (rng() * 2 - 1) * 40;
+    if (Math.abs(x - bx) < 16 && Math.abs(z - bz) < 12) continue;
+    if (Math.hypot(x - spawn[0], z - spawn[1]) < 15) continue;
+    makeTroop(x, z, rng() * Math.PI * 2);
+    placed++;
+  }
+  return spawn;
+}
+
+function buildRange() {
+  clearWorld();
+  setEnvironment(0xd9b98a, 1.6);
+  addBox([8, 0.9, 1], [0, 0.45, 10], 0x6b4a2b);
+  for (const d of RANGE_DISTANCES) {
+    addBox([8, 0.02, 0.1], [0, 0.01, -d], 0xffffff, { solid: false });
+    for (const x of [-3, 0, 3]) {
+      const board = addBox([1.2, 1.8, 0.08], [x, 0.9, -d], BOARD_COLOR, { solid: false });
+      board.userData.target = { mesh: board, hit: false };
+      rangeTargets.push(board);
+    }
+  }
+}
+
+function resetRangeTargets() {
+  for (const board of rangeTargets) {
+    board.userData.target.hit = false;
+    board.material.color.setHex(BOARD_COLOR);
+  }
+  rangeShots = 0;
+  rangeHits = 0;
+}
 
 const player = { health: MAX_HEALTH, feet: 0, vy: 0, lastHit: -Infinity, grounded: true };
-const weaponState = WEAPONS.map((w) => ({ mag: w.mag, reserve: w.reserve }));
-let currentWeapon = 0;
+const loadout = [0, 7];
+let activeSlot = 0;
+let currentWeapon = loadout[0];
+let weaponState = WEAPONS.map((w) => ({ mag: w.mag, reserve: w.reserve }));
 let cooldown = 0;
 let reloadTimer = 0;
 let kick = 0;
@@ -251,7 +350,13 @@ let aiming = false;
 let mouseHeld = false;
 let locked = false;
 let chatOpen = false;
+let inGame = false;
 let dead = false;
+let missionComplete = false;
+let mode = 'mission';
+let opIndex = 0;
+let rangeShots = 0;
+let rangeHits = 0;
 let elapsed = 0;
 let damageFlash = 0;
 const keys = {};
@@ -295,6 +400,7 @@ function addTracer(from, to, color) {
 }
 
 const raycaster = new THREE.Raycaster();
+const baseDir = new THREE.Vector3();
 const shotDir = new THREE.Vector3();
 const shotOrigin = new THREE.Vector3();
 const tmpVec = new THREE.Vector3();
@@ -303,7 +409,6 @@ const chatLog = document.getElementById('chat-log');
 const chatBox = document.getElementById('chat');
 const chatInput = document.getElementById('chat-input');
 const overlay = document.getElementById('overlay');
-const overlayMsg = document.getElementById('overlay-msg');
 const canvas = renderer.domElement;
 
 function addChat(author, text) {
@@ -346,14 +451,98 @@ chatInput.addEventListener('keydown', (e) => {
 });
 
 function updateOverlay() {
-  overlay.style.display = locked || chatOpen ? 'none' : 'flex';
-  overlayMsg.textContent = dead ? 'MISSION FAILED - click to retry' : 'Click to play';
+  let screen = null;
+  if (!chatOpen && !locked) screen = !inGame ? 'menu' : dead ? 'dead' : 'pause';
+  overlay.style.display = screen ? 'flex' : 'none';
+  document.getElementById('menu').hidden = screen !== 'menu';
+  document.getElementById('pause').hidden = screen !== 'pause';
+  document.getElementById('dead').hidden = screen !== 'dead';
 }
 
-overlay.addEventListener('click', () => {
-  if (dead) location.reload();
-  else canvas.requestPointerLock();
-});
+function isActive() {
+  return inGame && !dead && (locked || chatOpen);
+}
+
+function resetPlayer(spawn) {
+  player.health = MAX_HEALTH;
+  player.feet = 0;
+  player.vy = 0;
+  player.lastHit = -Infinity;
+  player.grounded = true;
+  dead = false;
+  missionComplete = false;
+  kills.count = 0;
+  rangeHits = 0;
+  camera.position.set(spawn[0], EYE_HEIGHT, spawn[1]);
+  camera.rotation.set(0, 0, 0);
+  camera.fov = 75;
+  camera.updateProjectionMatrix();
+  weaponState = WEAPONS.map((w) => ({ mag: w.mag, reserve: w.reserve }));
+  aiming = false;
+  mouseHeld = false;
+  reloadTimer = 0;
+  cooldown = 0;
+  activeSlot = 0;
+  currentWeapon = loadout[0];
+  buildWeaponModel(WEAPONS[currentWeapon]);
+  updateHud();
+}
+
+function startMission(index) {
+  mode = 'mission';
+  opIndex = index;
+  const spawn = buildMission(OPERATIONS[index]);
+  resetPlayer(spawn);
+  inGame = true;
+  canvas.requestPointerLock();
+  updateOverlay();
+}
+
+function startRange() {
+  mode = 'range';
+  buildRange();
+  resetPlayer(RANGE_SPAWN);
+  inGame = true;
+  canvas.requestPointerLock();
+  updateOverlay();
+}
+
+function returnToMenu() {
+  inGame = false;
+  document.exitPointerLock();
+  updateOverlay();
+}
+
+function populateMenu() {
+  const primarySelect = document.getElementById('primary-select');
+  const sidearmSelect = document.getElementById('sidearm-select');
+  WEAPONS.forEach((w, i) => {
+    const option = new Option(w.name, String(i));
+    if (w.role === 'primary') primarySelect.append(option);
+    else sidearmSelect.append(option);
+  });
+  primarySelect.value = String(loadout[0]);
+  sidearmSelect.value = String(loadout[1]);
+  primarySelect.addEventListener('change', () => { loadout[0] = Number(primarySelect.value); });
+  sidearmSelect.addEventListener('change', () => { loadout[1] = Number(sidearmSelect.value); });
+
+  const opList = document.getElementById('op-list');
+  OPERATIONS.forEach((op, i) => {
+    const button = document.createElement('button');
+    button.textContent = `${i + 1}. ${op.name}`;
+    const small = document.createElement('small');
+    small.textContent = op.description;
+    button.append(small);
+    button.addEventListener('click', () => startMission(i));
+    opList.append(button);
+  });
+
+  document.getElementById('range-btn').addEventListener('click', startRange);
+  document.getElementById('resume-btn').addEventListener('click', () => canvas.requestPointerLock());
+  document.getElementById('pause-menu-btn').addEventListener('click', returnToMenu);
+  document.getElementById('dead-menu-btn').addEventListener('click', returnToMenu);
+  document.getElementById('retry-btn').addEventListener('click', () => startMission(opIndex));
+}
 
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === canvas;
@@ -388,21 +577,25 @@ document.addEventListener('keydown', (e) => {
     openChat();
     return;
   }
+  if (!locked) return;
   keys[e.code] = true;
   if (e.code === 'Space') e.preventDefault();
   if (e.code === 'KeyR') startReload();
-  if (/^Digit[1-9]$/.test(e.code)) switchWeapon(Number(e.code.slice(5)) - 1);
+  if (e.code === 'KeyF' && mode === 'range') resetRangeTargets();
+  if (e.code === 'Digit1') switchWeapon(0);
+  if (e.code === 'Digit2') switchWeapon(1);
 });
 document.addEventListener('keyup', (e) => {
   keys[e.code] = false;
 });
 
-function switchWeapon(index) {
-  if (index < 0 || index >= WEAPONS.length || index === currentWeapon) return;
-  currentWeapon = index;
+function switchWeapon(slot) {
+  if (slot === activeSlot) return;
+  activeSlot = slot;
+  currentWeapon = loadout[slot];
   reloadTimer = 0;
   cooldown = 0;
-  buildWeaponModel(WEAPONS[index]);
+  buildWeaponModel(WEAPONS[currentWeapon]);
   updateHud();
 }
 
@@ -437,6 +630,17 @@ function hitTroop(troop, damage) {
   if (troop.hp <= 0) killTroop(troop);
 }
 
+function applyHit(hit, damage) {
+  const ud = hit.object.userData;
+  if (ud.troop) {
+    hitTroop(ud.troop, damage * (ud.part === 'head' ? 2 : 1));
+  } else if (ud.target && !ud.target.hit) {
+    ud.target.hit = true;
+    ud.target.mesh.material.color.setHex(BOARD_HIT_COLOR);
+    rangeHits++;
+  }
+}
+
 function fire() {
   if (reloadTimer > 0 || cooldown > 0 || dead) return;
   const w = WEAPONS[currentWeapon];
@@ -450,23 +654,24 @@ function fire() {
   kick = 1;
   flashTimer = 0.05;
   weaponFlash.visible = true;
+  if (mode === 'range') rangeShots++;
 
-  camera.getWorldDirection(shotDir);
-  shotDir.x += (Math.random() * 2 - 1) * w.spread;
-  shotDir.y += (Math.random() * 2 - 1) * w.spread;
-  shotDir.normalize();
+  camera.getWorldDirection(baseDir);
   camera.getWorldPosition(shotOrigin);
-  raycaster.set(shotOrigin, shotDir);
-  raycaster.far = SHOT_RANGE;
-
-  const hit = raycaster.intersectObjects(hittables, false)[0];
   const start = weaponFlash.getWorldPosition(tmpVec).clone();
-  const end = hit ? hit.point.clone() : shotOrigin.clone().addScaledVector(shotDir, SHOT_RANGE);
-  addTracer(start, end, 0xffe08a);
+  const pellets = w.pellets || 1;
+  for (let p = 0; p < pellets; p++) {
+    shotDir.copy(baseDir);
+    shotDir.x += (Math.random() * 2 - 1) * w.spread;
+    shotDir.y += (Math.random() * 2 - 1) * w.spread;
+    shotDir.normalize();
+    raycaster.set(shotOrigin, shotDir);
+    raycaster.far = SHOT_RANGE;
 
-  if (hit && hit.object.userData.troop) {
-    const headshot = hit.object.userData.part === 'head';
-    hitTroop(hit.object.userData.troop, w.damage * (headshot ? 2 : 1));
+    const hit = raycaster.intersectObjects(hittables, false)[0];
+    const end = hit ? hit.point.clone() : shotOrigin.clone().addScaledVector(shotDir, SHOT_RANGE);
+    addTracer(start.clone(), end, 0xffe08a);
+    if (hit) applyHit(hit, w.damage);
   }
   updateHud();
 }
@@ -507,7 +712,7 @@ function damagePlayer(amount) {
 }
 
 function updatePlayer(dt) {
-  if (dead) return;
+  if (!isActive()) return;
   const sprint = keys.ShiftLeft || keys.ShiftRight;
   const speed = sprint ? 9 : 5;
   const yaw = camera.rotation.y;
@@ -552,6 +757,7 @@ function updatePlayer(dt) {
 }
 
 function updateTroops(dt) {
+  const active = isActive();
   const px = camera.position.x;
   const pz = camera.position.z;
   for (const t of troops) {
@@ -559,7 +765,7 @@ function updateTroops(dt) {
       t.flash -= dt;
       if (t.flash <= 0) t.torsoMaterial.emissive.setRGB(0, 0, 0);
     }
-    if (!t.alive || dead) continue;
+    if (!active || !t.alive) continue;
     const dx = px - t.group.position.x;
     const dz = pz - t.group.position.z;
     const dist = Math.hypot(dx, dz);
@@ -577,14 +783,40 @@ function updateTroops(dt) {
   }
 }
 
+function checkMissionComplete() {
+  if (!inGame || mode !== 'mission' || missionComplete || troops.length === 0) return;
+  if (troops.every((t) => !t.alive)) {
+    missionComplete = true;
+    addChat('Sector VI', `${OPERATIONS[opIndex].name} secured.`);
+  }
+}
+
 function updateHud() {
   const w = WEAPONS[currentWeapon];
   const ws = weaponState[currentWeapon];
   document.getElementById('health').textContent = Math.ceil(player.health);
-  document.getElementById('kills').textContent = kills.count;
   document.getElementById('weapon').textContent = w.name;
   document.getElementById('ammo').textContent = `${ws.mag} / ${ws.reserve}`;
-  document.getElementById('status').textContent = reloadTimer > 0 ? 'RELOADING...' : ws.mag === 0 ? 'EMPTY - press R' : '';
+
+  const isRange = mode === 'range';
+  document.getElementById('kills-label').textContent = isRange ? 'BOARDS ' : 'KILLS ';
+  document.getElementById('kills').textContent = isRange ? `${rangeHits} / ${rangeTargets.length}` : kills.count;
+
+  if (isRange) {
+    document.getElementById('mission').textContent = `FIRING RANGE  shots ${rangeShots}  [F] reset`;
+  } else if (inGame) {
+    const op = OPERATIONS[opIndex];
+    const alive = troops.filter((t) => t.alive).length;
+    document.getElementById('mission').textContent = `${op.name}  hostiles ${alive}`;
+  } else {
+    document.getElementById('mission').textContent = '';
+  }
+
+  let status = '';
+  if (reloadTimer > 0) status = 'RELOADING...';
+  else if (ws.mag === 0) status = 'EMPTY - press R';
+  else if (missionComplete) status = 'OPERATION COMPLETE - Esc for menu';
+  document.getElementById('status').textContent = status;
 }
 
 function updateEffects(dt) {
@@ -606,19 +838,20 @@ function updateEffects(dt) {
   weaponRoot.rotation.x = -kick * 0.05;
   weaponRoot.position.y = -0.22 - (reloadTimer > 0 ? 0.08 : 0);
 
-  const target = aiming && WEAPONS[currentWeapon].scope ? 25 : 75;
+  const w = WEAPONS[currentWeapon];
+  const target = aiming && w.scope ? 25 : 75;
   if (Math.abs(camera.fov - target) > 0.1) {
     camera.fov += (target - camera.fov) * Math.min(1, dt * 12);
     camera.updateProjectionMatrix();
   }
-  weaponRoot.visible = !(aiming && WEAPONS[currentWeapon].scope);
+  weaponRoot.visible = !(aiming && w.scope);
 
   damageFlash = Math.max(0, damageFlash - dt * 1.5);
   document.getElementById('damage').style.opacity = damageFlash;
 }
 
 function updateHealth(dt) {
-  if (dead) return;
+  if (!inGame || dead) return;
   if (elapsed - player.lastHit > REGEN_DELAY && player.health < MAX_HEALTH) {
     player.health = Math.min(MAX_HEALTH, player.health + REGEN_RATE * dt);
   }
@@ -630,8 +863,10 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+populateMenu();
+buildMission(OPERATIONS[0]);
 buildWeaponModel(WEAPONS[currentWeapon]);
-addChat('Sector VI', 'Channel open. Hostiles in the area.');
+addChat('Sector VI', 'Select a loadout and an operation to begin.');
 updateOverlay();
 updateHud();
 
@@ -654,6 +889,7 @@ function animate(now) {
 
   updatePlayer(dt);
   updateTroops(dt);
+  checkMissionComplete();
   updateHealth(dt);
   updateEffects(dt);
   updateHud();

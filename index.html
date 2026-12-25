@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sector VI</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: Consolas, "Courier New", monospace; color: #f2e6c9; user-select: none; }
+    [hidden] { display: none !important; }
+    #app canvas { display: block; }
+    #crosshair { position: fixed; left: 50%; top: 50%; width: 14px; height: 14px; transform: translate(-50%, -50%); pointer-events: none; }
+    #crosshair::before, #crosshair::after { content: ""; position: absolute; background: rgba(255, 255, 255, 0.85); }
+    #crosshair::before { left: 6px; top: 0; width: 2px; height: 14px; }
+    #crosshair::after { top: 6px; left: 0; height: 2px; width: 14px; }
+    #hud { position: fixed; left: 16px; bottom: 16px; pointer-events: none; text-shadow: 0 1px 2px #000; }
+    #hud .row { font-size: 18px; margin: 2px 0; }
+    #hud .label { opacity: 0.7; font-size: 12px; }
+    #mission { font-size: 14px; color: #ffcf7a; }
+    #hud-right { position: fixed; right: 16px; bottom: 16px; text-align: right; pointer-events: none; text-shadow: 0 1px 2px #000; font-size: 16px; }
+    #scoreboard { position: fixed; right: 16px; top: 16px; margin: 0; text-align: right; pointer-events: none; text-shadow: 0 1px 2px #000; font-size: 13px; }
+    #status { position: fixed; left: 50%; top: 60%; transform: translateX(-50%); color: #ffd27a; pointer-events: none; text-shadow: 0 1px 2px #000; }
+    #damage { position: fixed; inset: 0; background: radial-gradient(transparent 55%, rgba(200, 0, 0, 0.7)); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+    #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20, 14, 8, 0.8); }
+    .panel { width: min(760px, 94vw); max-height: 94vh; overflow-y: auto; text-align: center; }
+    .panel h1 { font-size: 56px; letter-spacing: 10px; margin: 0 0 10px; color: #ffcf7a; }
+    .panel h2 { font-size: 18px; letter-spacing: 3px; margin: 18px 0 8px; color: #ffcf7a; }
+    .panel p { margin: 6px; }
+    .panel .help { opacity: 0.7; font-size: 13px; }
+    .loadout { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; }
+    .loadout label { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; }
+    select { background: #1a130b; color: #f2e6c9; border: 1px solid #ffcf7a; font: inherit; padding: 4px 8px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button { background: rgba(60, 44, 24, 0.9); color: #f2e6c9; border: 1px solid #ffcf7a; font: inherit; padding: 10px; cursor: pointer; text-align: left; }
+    button:hover { background: rgba(110, 80, 40, 0.95); }
+    button small { display: block; opacity: 0.7; font-size: 12px; margin-top: 3px; }
+    .stack { display: flex; flex-direction: column; gap: 8px; align-items: stretch; max-width: 360px; margin: 16px auto 0; }
+    .stack button { text-align: center; }
+    #chat { position: fixed; left: 16px; top: 16px; width: 360px; pointer-events: none; }
+    #chat-log { max-height: 200px; overflow: hidden; font-size: 13px; text-shadow: 0 1px 2px #000; display: flex; flex-direction: column; justify-content: flex-end; }
+    #chat-log div { margin: 2px 0; }
+    #chat-log b { color: #ffcf7a; }
+    #chat-input { display: none; width: 100%; box-sizing: border-box; margin-top: 6px; padding: 6px; background: rgba(0, 0, 0, 0.7); color: #f2e6c9; border: 1px solid #ffcf7a; font: inherit; pointer-events: auto; }
+    #chat.open #chat-input { display: block; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <div id="crosshair"></div>
+  <div id="damage"></div>
+  <div id="hud">
+    <div id="mission"></div>
+    <div class="row"><span class="label">HEALTH </span><span id="health">100</span></div>
+    <div class="row"><span class="label" id="kills-label">KILLS </span><span id="kills">0</span></div>
+  </div>
+  <div id="hud-right">
+    <div id="weapon">M4A1</div>
+    <div id="ammo">30 / 120</div>
+  </div>
+  <pre id="scoreboard" hidden></pre>
+  <div id="status"></div>
+  <div id="chat">
+    <div id="chat-log"></div>
+    <input id="chat-input" maxlength="200" placeholder="Enter to send, Esc to close" autocomplete="off">
+  </div>
+  <div id="overlay">
+    <div id="menu" class="panel">
+      <h1>SECTOR VI</h1>
+      <h2>LOADOUT</h2>
+      <div class="loadout">
+        <label>Primary <select id="primary-select"></select></label>
+        <label>Sidearm <select id="sidearm-select"></select></label>
+      </div>
+      <h2>OPERATIONS</h2>
+      <div id="op-list" class="grid"></div>
+      <h2>TRAINING</h2>
+      <div class="stack">
+        <button id="range-btn">Firing Range<small>Scored target boards at 25-150 m. No hostiles.</small></button>
+      </div>
+      <h2>PVP</h2>
+      <div class="stack">
+        <button id="pvp-btn">PvP Arena<small>Free-for-all on an open desert arena. Respawn after 3 s.</small></button>
+      </div>
+      <h2>MULTIPLAYER OPERATIONS</h2>
+      <div id="multi-list" class="grid"></div>
+      <h2>SERVER</h2>
+      <div class="loadout">
+        <label>Callsign <input id="callsign-input" maxlength="20" value="Operator" autocomplete="off"></label>
+        <label>Server <input id="server-input" value="ws://localhost:8080" autocomplete="off" size="24"></label>
+      </div>
+      <p id="net-msg" class="help"></p>
+      <p class="help">WASD move &middot; Shift sprint &middot; Space jump &middot; Mouse aim &amp; fire &middot; Right mouse scope (AWM, SVD) &middot; R reload &middot; 1/2 switch primary/sidearm &middot; F reset range &middot; T chat &middot; Esc pause</p>
+    </div>
+    <div id="pause" class="panel" hidden>
+      <h1>PAUSED</h1>
+      <div class="stack">
+        <button id="resume-btn">Resume</button>
+        <button id="pause-menu-btn">Return to Menu</button>
+      </div>
+    </div>
+    <div id="dead" class="panel" hidden>
+      <h1>MISSION FAILED</h1>
+      <div class="stack">
+        <button id="retry-btn">Retry Operation</button>
+        <button id="dead-menu-btn">Return to Menu</button>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="./src/game.js"></script>
+</body>
+</html>

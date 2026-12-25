@@ -1,0 +1,16 @@
+{
+  "name": "sector-vi-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WebSocket relay for Sector VI PvP and multiplayer operations",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "8.23.4"
+  }
+}

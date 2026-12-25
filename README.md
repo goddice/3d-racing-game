@@ -12,7 +12,11 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000 and click to start.
 
-Three.js 0.160.0 is loaded from unpkg through the import map in `index.html`, so an internet connection is needed.
+Three.js 0.160.0 is vendored under `vendor/three/` (MIT, see `vendor/three/LICENSE`) and loaded through the import map in `index.html`, so no internet connection is needed.
+
+## Mission
+
+Clear three waves of hostile troops (8, 12, then 16 kills). The HUD shows the current wave and kill progress. Clearing the last wave shows SECTOR SECURED; dying shows MISSION FAILED. Click to restart either way.
 
 ## Controls
 

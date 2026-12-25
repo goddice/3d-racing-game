@@ -9,6 +9,8 @@
     canvas { display: block; }
     #hud { position: fixed; inset: 0; pointer-events: none; color: #f3e9d2; text-shadow: 1px 1px 2px #000; }
     #title { position: absolute; top: 12px; left: 16px; font-size: 22px; font-weight: bold; letter-spacing: 3px; }
+    #mission { position: absolute; top: 44px; left: 16px; font-size: 18px; line-height: 1.5; }
+    #complete { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 48px; color: #e0a64a; background: rgba(0,0,0,0.5); }
     #stats { position: absolute; bottom: 16px; left: 16px; font-size: 18px; line-height: 1.5; }
     #weapon { position: absolute; bottom: 16px; right: 16px; font-size: 18px; text-align: right; line-height: 1.5; }
     #crosshair { position: absolute; top: 50%; left: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 2px #000; }
@@ -22,8 +24,8 @@
   <script type="importmap">
     {
       "imports": {
-        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
       }
     }
   </script>
@@ -31,6 +33,7 @@
 <body>
   <div id="hud">
     <div id="title">SECTOR VI</div>
+    <div id="mission"></div>
     <div id="crosshair"></div>
     <div id="hit"></div>
     <div id="stats">
@@ -42,6 +45,7 @@
       <div>AMMO: <span id="ammo">30</span> / <span id="reserve">120</span></div>
     </div>
     <div id="gameover">MISSION FAILED</div>
+    <div id="complete">SECTOR SECURED</div>
   </div>
   <div id="overlay">
     <h1>SECTOR VI</h1>

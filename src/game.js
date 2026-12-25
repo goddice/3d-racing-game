@@ -5,6 +5,7 @@ const EYE_HEIGHT = 1.7;
 const PLAYER_RADIUS = 0.35;
 const WORLD_HALF = 180;
 const MAX_ENEMIES = 12;
+const WAVE_QUOTAS = [8, 12, 16];
 const WALL_THICKNESS = 0.5;
 const DOOR_WIDTH = 2.4;
 const DOOR_HEIGHT = 2.4;
@@ -30,6 +31,8 @@ const hud = {
   weaponName: $('weaponName'),
   hit: $('hit'),
   gameover: $('gameover'),
+  complete: $('complete'),
+  mission: $('mission'),
   overlay: $('overlay'),
   hint: document.querySelector('#overlay .hint'),
 };
@@ -72,6 +75,62 @@ function groundAt(x, z) {
   return groundHeight(x, z);
 }
 
+function makeCanvasTexture(size, draw, repeat) {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  draw(canvas.getContext('2d'), size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeat, repeat);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function speckle(ctx, size, count, minV, maxV) {
+  for (let i = 0; i < count; i++) {
+    const v = Math.floor(minV + Math.random() * (maxV - minV));
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(Math.random() * size, Math.random() * size, 2, 2);
+  }
+}
+
+const sandMap = makeCanvasTexture(256, (ctx, s) => {
+  ctx.fillStyle = 'rgb(220,220,220)';
+  ctx.fillRect(0, 0, s, s);
+  speckle(ctx, s, 6000, 170, 255);
+  speckle(ctx, s, 1500, 120, 170);
+}, 60);
+
+const stoneMap = makeCanvasTexture(256, (ctx, s) => {
+  ctx.fillStyle = 'rgb(235,235,235)';
+  ctx.fillRect(0, 0, s, s);
+  speckle(ctx, s, 2500, 190, 250);
+  ctx.strokeStyle = 'rgba(90,70,50,0.35)';
+  ctx.lineWidth = 2;
+  for (let y = 0; y < s; y += 64) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(s, y);
+    ctx.stroke();
+  }
+}, 1);
+
+const woodMap = makeCanvasTexture(256, (ctx, s) => {
+  ctx.fillStyle = 'rgb(210,200,190)';
+  ctx.fillRect(0, 0, s, s);
+  for (let i = 0; i < 40; i++) {
+    ctx.strokeStyle = `rgba(80,50,30,${0.1 + Math.random() * 0.2})`;
+    ctx.lineWidth = 1 + Math.random() * 2;
+    const y = Math.random() * s;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.bezierCurveTo(s * 0.3, y + Math.random() * 12 - 6, s * 0.6, y + Math.random() * 12 - 6, s, y);
+    ctx.stroke();
+  }
+}, 1);
+
 const groundGeo = new THREE.PlaneGeometry(WORLD_HALF * 2, WORLD_HALF * 2, 160, 160);
 groundGeo.rotateX(-Math.PI / 2);
 const groundPos = groundGeo.attributes.position;
@@ -79,12 +138,12 @@ for (let i = 0; i < groundPos.count; i++) {
   groundPos.setY(i, groundHeight(groundPos.getX(i), groundPos.getZ(i)));
 }
 groundGeo.computeVertexNormals();
-const ground = new THREE.Mesh(groundGeo, new THREE.MeshLambertMaterial({ color: 0xc9a766 }));
+const ground = new THREE.Mesh(groundGeo, new THREE.MeshLambertMaterial({ color: 0xc9a766, map: sandMap }));
 scene.add(ground);
 worldMeshes.push(ground);
 
-function addBox(cx, cy, cz, w, h, d, color, solid = true) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color }));
+function addBox(cx, cy, cz, w, h, d, color, solid = true, map = null) {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshLambertMaterial({ color, map }));
   mesh.position.set(cx, cy, cz);
   scene.add(mesh);
   worldMeshes.push(mesh);
@@ -101,7 +160,7 @@ function addBandedWall(cx, bottomY, cz, w, h, d) {
   for (let y = 0; y < h; y += BAND_HEIGHT) {
     const bh = Math.min(BAND_HEIGHT, h - y);
     const color = Math.floor(y / BAND_HEIGHT) % 2 === 0 ? BAND_A : BAND_B;
-    addBox(cx, bottomY + y + bh / 2, cz, w, bh, d, color, true);
+    addBox(cx, bottomY + y + bh / 2, cz, w, bh, d, color, true, stoneMap);
   }
 }
 
@@ -127,15 +186,17 @@ function addBuilding(cx, cz, W, D, H) {
 function furnishBuilding(cx, cz, W, D) {
   const y = groundHeight(cx, cz);
   const wood = 0x7a5230;
-  addBox(cx - 2, y + 0.4, cz - 1, 1.6, 0.8, 0.9, wood);
-  addBox(cx - 2, y + 0.225, cz + 0.6, 0.45, 0.45, 0.45, 0x5c3d22);
-  addBox(cx - 2, y + 0.225, cz - 2.6, 0.45, 0.45, 0.45, 0x5c3d22);
-  addBox(cx - 0.6, y + 0.225, cz - 1, 0.45, 0.45, 0.45, 0x5c3d22);
-  addBox(cx - 3.6, y + 0.225, cz - 1, 0.45, 0.45, 0.45, 0x5c3d22);
-  addBox(cx, y + 1.1, cz - D / 2 + 0.7, W * 0.5, 2.2, 0.4, 0x4a3320);
-  addBox(cx + W / 2 - 1.2, y + 0.45, cz + 1.5, 0.9, 0.9, 0.9, 0x8a6a3a);
-  addBox(cx + W / 2 - 1.2, y + 1.35, cz + 1.5, 0.9, 0.9, 0.9, 0x8a6a3a);
-  addBox(cx + W / 2 - 2.3, y + 0.45, cz + 1.5, 0.9, 0.9, 0.9, 0x6e5230);
+  const crate = 0x5c3d22;
+  const box = (x, yy, z, w, h, d, c) => addBox(x, yy, z, w, h, d, c, true, woodMap);
+  box(cx - 2, y + 0.4, cz - 1, 1.6, 0.8, 0.9, wood);
+  box(cx - 2, y + 0.225, cz + 0.6, 0.45, 0.45, 0.45, crate);
+  box(cx - 2, y + 0.225, cz - 2.6, 0.45, 0.45, 0.45, crate);
+  box(cx - 0.6, y + 0.225, cz - 1, 0.45, 0.45, 0.45, crate);
+  box(cx - 3.6, y + 0.225, cz - 1, 0.45, 0.45, 0.45, crate);
+  box(cx, y + 1.1, cz - D / 2 + 0.7, W * 0.5, 2.2, 0.4, 0x4a3320);
+  box(cx + W / 2 - 1.2, y + 0.45, cz + 1.5, 0.9, 0.9, 0.9, 0x8a6a3a);
+  box(cx + W / 2 - 1.2, y + 1.35, cz + 1.5, 0.9, 0.9, 0.9, 0x8a6a3a);
+  box(cx + W / 2 - 2.3, y + 0.45, cz + 1.5, 0.9, 0.9, 0.9, 0x6e5230);
 }
 
 function addRock(x, z, size) {
@@ -223,6 +284,7 @@ function spawnEnemy() {
   enemy.group.position.set(x, groundHeight(x, z), z);
   scene.add(enemy.group);
   enemies.push(enemy);
+  waveSpawned++;
 }
 
 const raycaster = new THREE.Raycaster();
@@ -316,6 +378,9 @@ let kills = 0;
 let hitTimer = 0;
 let spawnTimer = 0;
 let gameOver = false;
+let wave = 0;
+let waveKills = 0;
+let waveSpawned = 0;
 
 const weaponKeyMap = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4 };
 
@@ -351,18 +416,19 @@ function damageEnemy(enemy, amount) {
     enemy.dead = true;
     enemy.deadTimer = 0;
     kills++;
+    waveKills++;
   }
 }
 
 function damagePlayer(amount) {
   if (gameOver) return;
   health = Math.max(0, health - amount);
-  if (health <= 0) endGame();
+  if (health <= 0) endMission(false);
 }
 
-function endGame() {
+function endMission(won) {
   gameOver = true;
-  hud.gameover.style.display = 'flex';
+  (won ? hud.complete : hud.gameover).style.display = 'flex';
   hud.hint.textContent = 'Click to restart';
   document.exitPointerLock();
 }
@@ -525,9 +591,21 @@ function updateWorld(dt) {
     }
   }
 
+  const quota = WAVE_QUOTAS[wave];
+  if (waveKills >= quota) {
+    wave++;
+    waveKills = 0;
+    waveSpawned = 0;
+    spawnTimer = 3;
+    if (wave >= WAVE_QUOTAS.length) {
+      endMission(true);
+      return;
+    }
+  }
+
   spawnTimer -= dt;
   const alive = enemies.filter((e) => !e.dead).length;
-  if (spawnTimer <= 0 && alive < MAX_ENEMIES) {
+  if (spawnTimer <= 0 && alive < MAX_ENEMIES && waveSpawned < quota) {
     spawnEnemy();
     spawnTimer = 2 + Math.random() * 2;
   }
@@ -560,6 +638,9 @@ function updateHUD() {
   hud.reserve.textContent = w.remaining;
   hud.weaponName.textContent = reloading ? `${w.name} (RELOADING)` : w.name;
   hud.hit.style.opacity = hitTimer > 0 ? '1' : '0';
+  hud.mission.textContent = gameOver && wave >= WAVE_QUOTAS.length
+    ? 'OBJECTIVE COMPLETE'
+    : `WAVE ${Math.min(wave + 1, WAVE_QUOTAS.length)}/${WAVE_QUOTAS.length} · ELIMINATE HOSTILES ${waveKills}/${WAVE_QUOTAS[Math.min(wave, WAVE_QUOTAS.length - 1)]}`;
 }
 
 function locked() {
@@ -613,7 +694,7 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-for (let i = 0; i < 6; i++) spawnEnemy();
+for (let i = 0; i < Math.min(6, WAVE_QUOTAS[0]); i++) spawnEnemy();
 
 const clock = new THREE.Clock();
 function animate() {

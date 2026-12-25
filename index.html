@@ -17,6 +17,7 @@
     #hud .label { opacity: 0.7; font-size: 12px; }
     #mission { font-size: 14px; color: #ffcf7a; }
     #hud-right { position: fixed; right: 16px; bottom: 16px; text-align: right; pointer-events: none; text-shadow: 0 1px 2px #000; font-size: 16px; }
+    #scoreboard { position: fixed; right: 16px; top: 16px; margin: 0; text-align: right; pointer-events: none; text-shadow: 0 1px 2px #000; font-size: 13px; }
     #status { position: fixed; left: 50%; top: 60%; transform: translateX(-50%); color: #ffd27a; pointer-events: none; text-shadow: 0 1px 2px #000; }
     #damage { position: fixed; inset: 0; background: radial-gradient(transparent 55%, rgba(200, 0, 0, 0.7)); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
     #overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(20, 14, 8, 0.8); }
@@ -62,6 +63,7 @@
     <div id="weapon">M4A1</div>
     <div id="ammo">30 / 120</div>
   </div>
+  <pre id="scoreboard" hidden></pre>
   <div id="status"></div>
   <div id="chat">
     <div id="chat-log"></div>
@@ -81,6 +83,18 @@
       <div class="stack">
         <button id="range-btn">Firing Range<small>Scored target boards at 25-150 m. No hostiles.</small></button>
       </div>
+      <h2>PVP</h2>
+      <div class="stack">
+        <button id="pvp-btn">PvP Arena<small>Free-for-all on an open desert arena. Respawn after 3 s.</small></button>
+      </div>
+      <h2>MULTIPLAYER OPERATIONS</h2>
+      <div id="multi-list" class="grid"></div>
+      <h2>SERVER</h2>
+      <div class="loadout">
+        <label>Callsign <input id="callsign-input" maxlength="20" value="Operator" autocomplete="off"></label>
+        <label>Server <input id="server-input" value="ws://localhost:8080" autocomplete="off" size="24"></label>
+      </div>
+      <p id="net-msg" class="help"></p>
       <p class="help">WASD move &middot; Shift sprint &middot; Space jump &middot; Mouse aim &amp; fire &middot; Right mouse scope (AWM, SVD) &middot; R reload &middot; 1/2 switch primary/sidearm &middot; F reset range &middot; T chat &middot; Esc pause</p>
     </div>
     <div id="pause" class="panel" hidden>

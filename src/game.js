@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { openConnection } from './net.js';
 
 const EYE_HEIGHT = 1.7;
 const PLAYER_RADIUS = 0.35;
@@ -16,6 +17,10 @@ const RANGE_DISTANCES = [25, 50, 75, 100, 150];
 const RANGE_SPAWN = [0, 15];
 const BOARD_COLOR = 0xe8e0c8;
 const BOARD_HIT_COLOR = 0x555555;
+const PVP_RESPAWN = 3;
+const MULTI_RESPAWN = 5;
+const SNAPSHOT_RATE = 0.1;
+const ARENA_SEED = 99;
 
 const WEAPONS = [
   { name: 'M4A1', role: 'primary', auto: true, rate: 0.085, damage: 22, mag: 30, reserve: 120, spread: 0.012, reload: 2.0, color: 0x3a3d33, barrel: 0.45, stock: 0.25 },
@@ -80,6 +85,19 @@ const hittables = [];
 const troops = [];
 const rangeTargets = [];
 const kills = { count: 0 };
+
+const remoteGroup = new THREE.Group();
+scene.add(remoteGroup);
+const remotePlayers = new Map();
+const remoteHittables = [];
+let net = null;
+let myId = null;
+let netRoster = [];
+let spawnPoints = [[0, 20]];
+let respawnTimer = 0;
+let netSendTimer = 0;
+let lastAttacker = null;
+let callsign = 'Operator';
 
 function mulberry32(seed) {
   return () => {
@@ -311,6 +329,7 @@ function buildMission(op) {
     makeTroop(x, z, rng() * Math.PI * 2);
     placed++;
   }
+  spawnPoints = [spawn];
   return spawn;
 }
 
@@ -328,6 +347,26 @@ function buildRange() {
   }
 }
 
+function buildArena() {
+  clearWorld();
+  rng = mulberry32(ARENA_SEED);
+  setEnvironment(0xd9b98a, 1.6);
+  spawnPoints = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    spawnPoints.push([Math.cos(a) * 40, Math.sin(a) * 40]);
+  }
+  for (let i = 0; i < 14; i++) {
+    const x = (rng() * 2 - 1) * 45;
+    const z = (rng() * 2 - 1) * 45;
+    if (Math.hypot(x, z) < 8) continue;
+    if (spawnPoints.some(([sx, sz]) => Math.hypot(x - sx, z - sz) < 5)) continue;
+    addBox([2.4, 1.1, 0.6], [x, 0.55, z], 0x9c8a5a);
+  }
+  buildCacti(12, spawnPoints.map(([x, z]) => [x, z, 6]));
+  buildDunes(20);
+}
+
 function resetRangeTargets() {
   for (const board of rangeTargets) {
     board.userData.target.hit = false;
@@ -335,6 +374,148 @@ function resetRangeTargets() {
   }
   rangeShots = 0;
   rangeHits = 0;
+}
+
+function makeRemoteFigure(id) {
+  const group = new THREE.Group();
+  remoteGroup.add(group);
+  const torsoMaterial = new THREE.MeshStandardMaterial({ color: 0x3d6b8c, roughness: 0.9 });
+  const part = (geometry, material, pos, name) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(...pos);
+    mesh.castShadow = true;
+    mesh.userData = { remote: id, part: name };
+    group.add(mesh);
+    remoteHittables.push(mesh);
+  };
+  const box = (size) => new THREE.BoxGeometry(...size);
+  part(box([0.22, 0.8, 0.25]), randomCamo(), [-0.14, 0.4, 0], 'legs');
+  part(box([0.22, 0.8, 0.25]), randomCamo(), [0.14, 0.4, 0], 'legs');
+  part(box([0.5, 0.7, 0.3]), torsoMaterial, [0, 1.15, 0], 'torso');
+  part(box([0.18, 0.6, 0.18]), randomCamo(), [-0.36, 1.15, 0], 'arms');
+  part(box([0.18, 0.6, 0.18]), randomCamo(), [0.36, 1.15, 0], 'arms');
+  part(new THREE.SphereGeometry(0.14, 12, 10), skinMaterial, [0, 1.7, 0], 'head');
+  part(box([0.36, 0.14, 0.36]), gearMaterial, [0, 1.83, 0], 'head');
+  part(box([0.08, 0.1, 0.9]), gunMaterial, [0.22, 1.15, -0.35], 'rifle');
+  return { id, group, target: { x: 0, y: 0, z: 0, yaw: 0 } };
+}
+
+function removeRemoteFigure(id) {
+  const figure = remotePlayers.get(id);
+  if (!figure) return;
+  remoteGroup.remove(figure.group);
+  figure.group.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+  });
+  for (let i = remoteHittables.length - 1; i >= 0; i--) {
+    if (remoteHittables[i].userData.remote === id) remoteHittables.splice(i, 1);
+  }
+  remotePlayers.delete(id);
+}
+
+function syncRemotePlayers(list) {
+  netRoster = list;
+  const present = new Set();
+  for (const p of list) {
+    if (p.id === myId || typeof p.x !== 'number') continue;
+    present.add(p.id);
+    let figure = remotePlayers.get(p.id);
+    if (!figure) {
+      figure = makeRemoteFigure(p.id);
+      figure.group.position.set(p.x, p.y, p.z);
+      remotePlayers.set(p.id, figure);
+    }
+    figure.target = { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
+    figure.group.visible = p.alive !== false;
+  }
+  for (const id of [...remotePlayers.keys()]) {
+    if (!present.has(id)) removeRemoteFigure(id);
+  }
+  renderScoreboard();
+}
+
+function renderScoreboard() {
+  const board = document.getElementById('scoreboard');
+  board.hidden = !net;
+  board.textContent = [...netRoster]
+    .sort((a, b) => (b.kills ?? 0) - (a.kills ?? 0))
+    .map((p) => `${p.name}  ${p.kills ?? 0}/${p.deaths ?? 0}${p.id === myId ? ' (you)' : ''}`)
+    .join('\n');
+}
+
+function clearRemotePlayers() {
+  for (const id of [...remotePlayers.keys()]) removeRemoteFigure(id);
+  netRoster = [];
+}
+
+function handleNetMessage(msg) {
+  switch (msg.t) {
+    case 'welcome':
+      myId = msg.id;
+      break;
+    case 'players':
+      syncRemotePlayers(msg.list);
+      break;
+    case 'hit':
+      if (inGame) {
+        lastAttacker = msg.from;
+        damagePlayer(msg.dmg);
+      }
+      break;
+    case 'kill':
+      addChat('Kill feed', `${msg.killer} eliminated ${msg.victim}`);
+      break;
+    case 'chat':
+      addChat(msg.name, msg.text);
+      break;
+    case 'error':
+      endNetSession(msg.message);
+      break;
+    default:
+      break;
+  }
+}
+
+const netMsg = document.getElementById('net-msg');
+
+function closeNetSession() {
+  const conn = net;
+  net = null;
+  myId = null;
+  clearRemotePlayers();
+  renderScoreboard();
+  conn?.close();
+}
+
+function endNetSession(message) {
+  closeNetSession();
+  if (inGame) returnToMenu();
+  netMsg.textContent = message;
+}
+
+function beginNetSession(room) {
+  const url = document.getElementById('server-input').value.trim();
+  if (!/^wss?:\/\/\S+$/.test(url)) {
+    netMsg.textContent = 'Server URL must start with ws:// or wss://';
+    return false;
+  }
+  callsign = document.getElementById('callsign-input').value.trim().slice(0, 20) || 'Operator';
+  netMsg.textContent = 'Connecting...';
+  closeNetSession();
+  const conn = openConnection(url, room, callsign, {
+    onMessage: (msg) => {
+      if (net === conn) handleNetMessage(msg);
+    },
+    onError: () => {
+      if (net === conn) endNetSession('Could not reach the server.');
+    },
+    onClose: () => {
+      if (net === conn) endNetSession('Disconnected from server.');
+    },
+  });
+  net = conn;
+  netMsg.textContent = '';
+  return true;
 }
 
 const player = { health: MAX_HEALTH, feet: 0, vy: 0, lastHit: -Infinity, grounded: true };
@@ -440,7 +621,10 @@ function closeChat() {
 chatInput.addEventListener('keydown', (e) => {
   if (e.code === 'Enter') {
     const text = chatInput.value.trim();
-    if (text) addChat('You', text);
+    if (text) {
+      if (net) net.send({ t: 'chat', text });
+      else addChat('You', text);
+    }
     chatInput.value = '';
     closeChat();
   } else if (e.code === 'Escape') {
@@ -508,8 +692,32 @@ function startRange() {
 }
 
 function returnToMenu() {
+  closeNetSession();
   inGame = false;
   document.exitPointerLock();
+  updateOverlay();
+}
+
+function startPvp() {
+  if (!beginNetSession('pvp')) return;
+  mode = 'pvp';
+  buildArena();
+  resetPlayer(spawnPoints[0]);
+  inGame = true;
+  respawnTimer = 0;
+  canvas.requestPointerLock();
+  updateOverlay();
+}
+
+function startMultiplayer(index) {
+  if (!beginNetSession(`op-${index + 1}`)) return;
+  mode = 'multi';
+  opIndex = index;
+  const spawn = buildMission(OPERATIONS[index]);
+  resetPlayer(spawn);
+  inGame = true;
+  respawnTimer = 0;
+  canvas.requestPointerLock();
   updateOverlay();
 }
 
@@ -538,6 +746,18 @@ function populateMenu() {
   });
 
   document.getElementById('range-btn').addEventListener('click', startRange);
+  document.getElementById('pvp-btn').addEventListener('click', startPvp);
+
+  const multiList = document.getElementById('multi-list');
+  OPERATIONS.forEach((op, i) => {
+    const button = document.createElement('button');
+    button.textContent = `${i + 1}. ${op.name}`;
+    const small = document.createElement('small');
+    small.textContent = `Shared with other players. ${op.description}`;
+    button.append(small);
+    button.addEventListener('click', () => startMultiplayer(i));
+    multiList.append(button);
+  });
   document.getElementById('resume-btn').addEventListener('click', () => canvas.requestPointerLock());
   document.getElementById('pause-menu-btn').addEventListener('click', returnToMenu);
   document.getElementById('dead-menu-btn').addEventListener('click', returnToMenu);
@@ -632,7 +852,11 @@ function hitTroop(troop, damage) {
 
 function applyHit(hit, damage) {
   const ud = hit.object.userData;
-  if (ud.troop) {
+  if (ud.remote !== undefined) {
+    if (mode === 'pvp' && net) {
+      net.send({ t: 'hit', target: ud.remote, dmg: damage * (ud.part === 'head' ? 2 : 1) });
+    }
+  } else if (ud.troop) {
     hitTroop(ud.troop, damage * (ud.part === 'head' ? 2 : 1));
   } else if (ud.target && !ud.target.hit) {
     ud.target.hit = true;
@@ -668,7 +892,10 @@ function fire() {
     raycaster.set(shotOrigin, shotDir);
     raycaster.far = SHOT_RANGE;
 
-    const hit = raycaster.intersectObjects(hittables, false)[0];
+    const targets = remoteHittables.length
+      ? hittables.concat(remoteHittables.filter((m) => m.parent.visible))
+      : hittables;
+    const hit = raycaster.intersectObjects(targets, false)[0];
     const end = hit ? hit.point.clone() : shotOrigin.clone().addScaledVector(shotDir, SHOT_RANGE);
     addTracer(start.clone(), end, 0xffe08a);
     if (hit) applyHit(hit, w.damage);
@@ -706,9 +933,30 @@ function damagePlayer(amount) {
   if (player.health <= 0) {
     player.health = 0;
     dead = true;
-    document.exitPointerLock();
-    updateOverlay();
+    if (net && (mode === 'pvp' || mode === 'multi')) {
+      respawnTimer = mode === 'pvp' ? PVP_RESPAWN : MULTI_RESPAWN;
+      net.send({ t: 'died', by: lastAttacker });
+      lastAttacker = null;
+    } else {
+      document.exitPointerLock();
+      updateOverlay();
+    }
   }
+}
+
+function respawn() {
+  const [x, z] = spawnPoints[Math.floor(Math.random() * spawnPoints.length)];
+  player.health = MAX_HEALTH;
+  player.feet = 0;
+  player.vy = 0;
+  player.lastHit = -Infinity;
+  player.grounded = true;
+  dead = false;
+  camera.position.set(x, EYE_HEIGHT, z);
+  weaponState = WEAPONS.map((w) => ({ mag: w.mag, reserve: w.reserve }));
+  reloadTimer = 0;
+  cooldown = 0;
+  updateHud();
 }
 
 function updatePlayer(dt) {
@@ -784,7 +1032,7 @@ function updateTroops(dt) {
 }
 
 function checkMissionComplete() {
-  if (!inGame || mode !== 'mission' || missionComplete || troops.length === 0) return;
+  if (!inGame || (mode !== 'mission' && mode !== 'multi') || missionComplete || troops.length === 0) return;
   if (troops.every((t) => !t.alive)) {
     missionComplete = true;
     addChat('Sector VI', `${OPERATIONS[opIndex].name} secured.`);
@@ -804,16 +1052,21 @@ function updateHud() {
 
   if (isRange) {
     document.getElementById('mission').textContent = `FIRING RANGE  shots ${rangeShots}  [F] reset`;
+  } else if (mode === 'pvp') {
+    const self = netRoster.find((p) => p.id === myId);
+    document.getElementById('mission').textContent = `PVP ARENA  kills ${self?.kills ?? 0}  deaths ${self?.deaths ?? 0}`;
   } else if (inGame) {
     const op = OPERATIONS[opIndex];
     const alive = troops.filter((t) => t.alive).length;
-    document.getElementById('mission').textContent = `${op.name}  hostiles ${alive}`;
+    const label = mode === 'multi' ? `${op.name} (MULTIPLAYER)` : op.name;
+    document.getElementById('mission').textContent = `${label}  hostiles ${alive}`;
   } else {
     document.getElementById('mission').textContent = '';
   }
 
   let status = '';
-  if (reloadTimer > 0) status = 'RELOADING...';
+  if (net && dead) status = `RESPAWNING IN ${Math.ceil(respawnTimer)}`;
+  else if (reloadTimer > 0) status = 'RELOADING...';
   else if (ws.mag === 0) status = 'EMPTY - press R';
   else if (missionComplete) status = 'OPERATION COMPLETE - Esc for menu';
   document.getElementById('status').textContent = status;
@@ -848,6 +1101,39 @@ function updateEffects(dt) {
 
   damageFlash = Math.max(0, damageFlash - dt * 1.5);
   document.getElementById('damage').style.opacity = damageFlash;
+}
+
+function updateNet(dt) {
+  if (net && inGame) {
+    if (dead) {
+      respawnTimer -= dt;
+      if (respawnTimer <= 0) respawn();
+    }
+    netSendTimer += dt;
+    if (netSendTimer >= SNAPSHOT_RATE) {
+      netSendTimer = 0;
+      net.send({
+        t: 'state',
+        s: {
+          x: camera.position.x,
+          y: player.feet,
+          z: camera.position.z,
+          yaw: camera.rotation.y,
+          pitch: camera.rotation.x,
+          hp: player.health,
+          alive: !dead,
+        },
+      });
+    }
+  }
+  const k = Math.min(1, dt * 12);
+  for (const figure of remotePlayers.values()) {
+    const g = figure.group;
+    g.position.x += (figure.target.x - g.position.x) * k;
+    g.position.y += (figure.target.y - g.position.y) * k;
+    g.position.z += (figure.target.z - g.position.z) * k;
+    g.rotation.y = figure.target.yaw;
+  }
 }
 
 function updateHealth(dt) {
@@ -892,6 +1178,7 @@ function animate(now) {
   checkMissionComplete();
   updateHealth(dt);
   updateEffects(dt);
+  updateNet(dt);
   updateHud();
   renderer.render(scene, camera);
 }

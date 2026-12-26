@@ -18,6 +18,16 @@ Three.js 0.160.0 is vendored under `vendor/three/` (MIT, see `vendor/three/LICEN
 
 Clear three waves of hostile troops (8, 12, then 16 kills). The HUD shows the current wave and kill progress. Clearing the last wave shows SECTOR SECURED; dying shows MISSION FAILED. Click to restart either way.
 
+## Enemies
+
+- **Soldier** – infantry rifleman, mid range
+- **Breacher** – armored close-range shotgunner
+- **Drone** – low-altitude quadrotor, hovers and fires light rounds
+- **Tank** – slow armored vehicle with a heavy cannon
+- **Fighter Jet** – orbits overhead at altitude and fires missiles; when destroyed it falls
+
+Wave 1 spawns soldiers and drones, wave 2 adds breachers and tanks, and wave 3 adds fighter jets.
+
 ## Controls
 
 - WASD move, Shift sprint, Space jump

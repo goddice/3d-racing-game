@@ -250,16 +250,16 @@ const CAMO = [0x8a7a52, 0x76693f, 0x9b8a5c];
 const SKIN = 0xc68a5f;
 const HELMET = 0x4a4a35;
 
-function createTrooper() {
-  const group = new THREE.Group();
-  group.rotation.order = 'YXZ';
+function makePart(group, geo, color, x, y, z) {
+  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color }));
+  mesh.position.set(x, y, z);
+  group.add(mesh);
+  return mesh;
+}
+
+function buildSoldier(group) {
   const cloth = CAMO[Math.floor(Math.random() * CAMO.length)];
-  const part = (geo, color, x, y, z) => {
-    const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color }));
-    mesh.position.set(x, y, z);
-    group.add(mesh);
-    return mesh;
-  };
+  const part = (geo, color, x, y, z) => makePart(group, geo, color, x, y, z);
   part(new THREE.BoxGeometry(0.18, 0.8, 0.2), cloth, -0.13, 0.4, 0);
   part(new THREE.BoxGeometry(0.18, 0.8, 0.2), cloth, 0.13, 0.4, 0);
   part(new THREE.BoxGeometry(0.5, 0.7, 0.3), cloth, 0, 1.15, 0);
@@ -269,19 +269,99 @@ function createTrooper() {
   const helmet = part(new THREE.SphereGeometry(0.19, 10, 8), HELMET, 0, 1.76, 0);
   helmet.scale.set(1, 0.6, 1);
   part(new THREE.BoxGeometry(0.07, 0.1, 0.6), 0x222222, 0.15, 1.1, -0.3);
+}
 
-  const enemy = { group, hp: 100, dead: false, deadTimer: 0, shootTimer: Math.random() * 2 };
+function buildBreacher(group) {
+  const part = (geo, color, x, y, z) => makePart(group, geo, color, x, y, z);
+  const armor = 0x2f3328;
+  part(new THREE.BoxGeometry(0.18, 0.8, 0.2), 0x3b3a30, -0.13, 0.4, 0);
+  part(new THREE.BoxGeometry(0.18, 0.8, 0.2), 0x3b3a30, 0.13, 0.4, 0);
+  part(new THREE.BoxGeometry(0.62, 0.75, 0.4), armor, 0, 1.15, 0);
+  part(new THREE.BoxGeometry(0.2, 0.6, 0.2), armor, -0.4, 1.1, 0);
+  part(new THREE.BoxGeometry(0.2, 0.6, 0.2), armor, 0.4, 1.1, 0);
+  part(new THREE.SphereGeometry(0.16, 10, 8), SKIN, 0, 1.7, 0);
+  const helmet = part(new THREE.SphereGeometry(0.21, 10, 8), 0x1c1c1c, 0, 1.8, 0);
+  helmet.scale.set(1, 0.7, 1);
+  part(new THREE.BoxGeometry(0.3, 0.08, 0.05), 0x66ccff, 0, 1.72, -0.18);
+  part(new THREE.BoxGeometry(0.08, 0.12, 0.9), 0x111111, 0.25, 1.15, -0.4);
+  part(new THREE.BoxGeometry(0.8, 1.0, 0.06), 0x555a4a, 0, 0.9, -0.5);
+}
+
+function buildDrone(group) {
+  const part = (geo, color, x, y, z) => makePart(group, geo, color, x, y, z);
+  part(new THREE.BoxGeometry(0.5, 0.15, 0.5), 0x2a2d33, 0, 0, 0);
+  part(new THREE.SphereGeometry(0.08, 8, 6), 0xcc2222, 0, -0.12, -0.2);
+  for (const [x, z] of [[-0.32, -0.32], [0.32, -0.32], [-0.32, 0.32], [0.32, 0.32]]) {
+    part(new THREE.BoxGeometry(0.07, 0.05, 0.07), 0x1a1c20, x * 0.6, 0, z * 0.6);
+    part(new THREE.CylinderGeometry(0.28, 0.28, 0.03, 12), 0xaab7c4, x, 0.1, z);
+  }
+}
+
+function buildTank(group) {
+  const part = (geo, color, x, y, z) => makePart(group, geo, color, x, y, z);
+  part(new THREE.BoxGeometry(2.4, 0.8, 3.6), 0x4f5a3a, 0, 0.7, 0);
+  part(new THREE.BoxGeometry(0.4, 0.9, 3.8), 0x222222, -1.4, 0.45, 0);
+  part(new THREE.BoxGeometry(0.4, 0.9, 3.8), 0x222222, 1.4, 0.45, 0);
+  part(new THREE.CylinderGeometry(0.8, 0.9, 0.5, 14), 0x5a6642, 0, 1.45, 0);
+  const barrel = part(new THREE.CylinderGeometry(0.12, 0.12, 2.2, 8), 0x333333, 0, 1.5, -1.9);
+  barrel.rotation.x = Math.PI / 2;
+}
+
+function buildJet(group) {
+  const part = (geo, color, x, y, z) => makePart(group, geo, color, x, y, z);
+  const body = 0x6b7480;
+  const fuselage = part(new THREE.CylinderGeometry(0.35, 0.35, 6, 10), body, 0, 0, 0);
+  fuselage.rotation.x = Math.PI / 2;
+  const nose = part(new THREE.ConeGeometry(0.35, 1.2, 10), body, 0, 0, -3.6);
+  nose.rotation.x = -Math.PI / 2;
+  part(new THREE.BoxGeometry(7, 0.08, 1.6), 0x5d6470, 0, 0, 0.5);
+  part(new THREE.BoxGeometry(0.08, 1, 1), 0x5d6470, 0, 0.5, 2.6);
+  part(new THREE.BoxGeometry(2.2, 0.08, 0.8), 0x5d6470, 0, 0, 2.6);
+}
+
+const ENEMY_TYPES = {
+  soldier: { name: 'Soldier', build: buildSoldier, hp: 100, altitude: 0, approach: 3, stopDist: 14, range: 50, damage: 8, interval: 1.2, intervalJitter: 1, maxChance: 0.7, shotY: 1.5 },
+  breacher: { name: 'Breacher', build: buildBreacher, hp: 160, altitude: 0, approach: 4.2, stopDist: 6, range: 14, damage: 14, interval: 1.0, intervalJitter: 0.5, maxChance: 0.8, shotY: 1.5 },
+  drone: { name: 'Drone', build: buildDrone, hp: 50, altitude: 9, approach: 6, stopDist: 20, range: 45, damage: 6, interval: 0.7, intervalJitter: 0.3, maxChance: 0.5, shotY: 0, bob: true },
+  tank: { name: 'Tank', build: buildTank, hp: 400, altitude: 0, approach: 1.8, stopDist: 45, range: 90, damage: 25, interval: 3, intervalJitter: 1, maxChance: 0.6, shotY: 1.8 },
+  jet: { name: 'Fighter Jet', build: buildJet, hp: 250, altitude: 30, orbit: true, orbitRadius: 70, orbitSpeed: 0.35, range: 140, damage: 20, interval: 2.5, intervalJitter: 1, maxChance: 0.5, shotY: 0 },
+};
+
+const WAVE_ENEMY_POOLS = [
+  ['soldier', 'drone'],
+  ['soldier', 'drone', 'breacher', 'tank'],
+  ['soldier', 'drone', 'breacher', 'tank', 'jet'],
+];
+
+function createEnemy(typeKey) {
+  const def = ENEMY_TYPES[typeKey];
+  const group = new THREE.Group();
+  group.rotation.order = 'YXZ';
+  def.build(group);
+  const enemy = {
+    type: typeKey,
+    def,
+    group,
+    hp: def.hp,
+    dead: false,
+    deadTimer: 0,
+    shootTimer: Math.random() * 2,
+    orbitAngle: Math.random() * Math.PI * 2,
+    bobTime: Math.random() * 6,
+  };
   group.children.forEach((m) => { m.userData.enemy = enemy; });
   return enemy;
 }
 
 function spawnEnemy() {
+  const pool = WAVE_ENEMY_POOLS[Math.min(wave, WAVE_ENEMY_POOLS.length - 1)];
+  const typeKey = pool[Math.floor(Math.random() * pool.length)];
   const angle = Math.random() * Math.PI * 2;
   const dist = 60 + Math.random() * 30;
   const x = THREE.MathUtils.clamp(camera.position.x + Math.cos(angle) * dist, -WORLD_HALF + 5, WORLD_HALF - 5);
   const z = THREE.MathUtils.clamp(camera.position.z + Math.sin(angle) * dist, -WORLD_HALF + 5, WORLD_HALF - 5);
-  const enemy = createTrooper();
-  enemy.group.position.set(x, groundHeight(x, z), z);
+  const enemy = createEnemy(typeKey);
+  enemy.group.position.set(x, groundHeight(x, z) + enemy.def.altitude, z);
   scene.add(enemy.group);
   enemies.push(enemy);
   waveSpawned++;
@@ -550,33 +630,46 @@ function updatePlayer(dt) {
 
 function updateEnemy(e, dt) {
   const g = e.group;
+  const d = e.def;
   if (e.dead) {
     e.deadTimer += dt;
     g.rotation.x = -Math.PI / 2 * Math.min(1, e.deadTimer * 3);
+    if (d.altitude > 0) {
+      g.position.y = Math.max(groundHeight(g.position.x, g.position.z), g.position.y - dt * 12);
+    }
     return;
   }
   const p = camera.position;
+  if (d.orbit) {
+    e.orbitAngle += d.orbitSpeed * dt;
+    const a = e.orbitAngle;
+    g.position.x = p.x + Math.cos(a) * d.orbitRadius;
+    g.position.z = p.z + Math.sin(a) * d.orbitRadius;
+    g.rotation.y = Math.atan2(Math.sin(a), -Math.cos(a));
+  } else {
+    const dx = p.x - g.position.x;
+    const dz = p.z - g.position.z;
+    const dist = Math.hypot(dx, dz);
+    g.rotation.y = Math.atan2(-dx, -dz);
+    if (dist > d.stopDist && dist > 0) {
+      g.position.x += (dx / dist) * d.approach * dt;
+      g.position.z += (dz / dist) * d.approach * dt;
+    }
+  }
   const dx = p.x - g.position.x;
   const dz = p.z - g.position.z;
   const dist = Math.hypot(dx, dz);
-  g.rotation.y = Math.atan2(-dx, -dz);
-
-  let speed = 0;
-  if (dist > 25) speed = 3;
-  else if (dist > 14) speed = 1.2;
-  if (speed > 0 && dist > 0) {
-    g.position.x += (dx / dist) * speed * dt;
-    g.position.z += (dz / dist) * speed * dt;
-  }
-  g.position.y = groundHeight(g.position.x, g.position.z);
+  e.bobTime += dt;
+  const bob = d.bob ? Math.sin(e.bobTime * 2) * 0.3 : 0;
+  g.position.y = groundHeight(g.position.x, g.position.z) + d.altitude + bob;
 
   e.shootTimer -= dt;
-  if (e.shootTimer <= 0 && dist < 50) {
-    e.shootTimer = 1.2 + Math.random();
-    const from = new THREE.Vector3(g.position.x, g.position.y + 1.5, g.position.z);
+  if (e.shootTimer <= 0 && dist < d.range) {
+    e.shootTimer = d.interval + Math.random() * d.intervalJitter;
+    const from = new THREE.Vector3(g.position.x, g.position.y + d.shotY, g.position.z);
     if (clearLine(from, p)) {
-      const chance = THREE.MathUtils.clamp(1 - dist / 60, 0.2, 0.7);
-      if (Math.random() < chance) damagePlayer(8);
+      const chance = THREE.MathUtils.clamp(1 - dist / d.range, 0.2, d.maxChance);
+      if (Math.random() < chance) damagePlayer(d.damage);
     }
   }
 }

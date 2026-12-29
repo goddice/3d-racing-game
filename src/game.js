@@ -1,5 +1,9 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { GLTFLoader } from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
+import tableModel from '../assets/furniture/table.cafe-round.js';
+import chairModel from '../assets/furniture/chair.dining.js';
+import shelfModel from '../assets/furniture/shelf.steel-frame.js';
 
 const EYE_HEIGHT = 1.7;
 const PLAYER_RADIUS = 0.35;
@@ -184,17 +188,53 @@ function addBuilding(cx, cz, W, D, H) {
   addBox(cx, baseY + H + 0.2, cz, W + 0.4, 0.4, D + 0.4, 0x6e5a3e, false);
 }
 
+const furnitureLoader = new GLTFLoader();
+furnitureLoader.setMeshoptDecoder(MeshoptDecoder);
+const furnitureModels = {};
+const furnitureSlots = [];
+
+function base64ToArrayBuffer(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
+function placeFurniture(slot) {
+  const model = furnitureModels[slot.type];
+  if (!model) return;
+  const height = slot.mesh.geometry.parameters.height;
+  const inst = model.clone(true);
+  inst.position.set(slot.mesh.position.x, slot.mesh.position.y - height / 2, slot.mesh.position.z);
+  scene.add(inst);
+  slot.mesh.material.visible = false;
+}
+
+function furnitureSlot(type, mesh) {
+  const slot = { type, mesh };
+  furnitureSlots.push(slot);
+  placeFurniture(slot);
+  return mesh;
+}
+
+for (const [type, data] of [['table', tableModel], ['chair', chairModel], ['shelf', shelfModel]]) {
+  furnitureLoader.parse(base64ToArrayBuffer(data), '', (gltf) => {
+    furnitureModels[type] = gltf.scene;
+    furnitureSlots.filter((slot) => slot.type === type).forEach(placeFurniture);
+  }, () => {});
+}
+
 function furnishBuilding(cx, cz, W, D) {
   const y = groundHeight(cx, cz);
   const wood = 0x7a5230;
   const crate = 0x5c3d22;
   const box = (x, yy, z, w, h, d, c) => addBox(x, yy, z, w, h, d, c, true, woodMap);
-  box(cx - 2, y + 0.4, cz - 1, 1.6, 0.8, 0.9, wood);
-  box(cx - 2, y + 0.225, cz + 0.6, 0.45, 0.45, 0.45, crate);
-  box(cx - 2, y + 0.225, cz - 2.6, 0.45, 0.45, 0.45, crate);
-  box(cx - 0.6, y + 0.225, cz - 1, 0.45, 0.45, 0.45, crate);
-  box(cx - 3.6, y + 0.225, cz - 1, 0.45, 0.45, 0.45, crate);
-  box(cx, y + 1.1, cz - D / 2 + 0.7, W * 0.5, 2.2, 0.4, 0x4a3320);
+  furnitureSlot('table', box(cx - 2, y + 0.4, cz - 1, 1.6, 0.8, 0.9, wood));
+  furnitureSlot('chair', box(cx - 2, y + 0.225, cz + 0.6, 0.45, 0.45, 0.45, crate));
+  furnitureSlot('chair', box(cx - 2, y + 0.225, cz - 2.6, 0.45, 0.45, 0.45, crate));
+  furnitureSlot('chair', box(cx - 0.6, y + 0.225, cz - 1, 0.45, 0.45, 0.45, crate));
+  furnitureSlot('chair', box(cx - 3.6, y + 0.225, cz - 1, 0.45, 0.45, 0.45, crate));
+  furnitureSlot('shelf', box(cx, y + 1.1, cz - D / 2 + 0.7, W * 0.5, 2.2, 0.4, 0x4a3320));
   box(cx + W / 2 - 1.2, y + 0.45, cz + 1.5, 0.9, 0.9, 0.9, 0x8a6a3a);
   box(cx + W / 2 - 1.2, y + 1.35, cz + 1.5, 0.9, 0.9, 0.9, 0x8a6a3a);
   box(cx + W / 2 - 2.3, y + 0.45, cz + 1.5, 0.9, 0.9, 0.9, 0x6e5230);

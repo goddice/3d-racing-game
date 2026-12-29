@@ -12,6 +12,8 @@ Weapon `.glb` models are loaded with `fetch`, which `file://` blocks. To use the
 
 After changing anything in `src/`, rebuild the bundle with `npm install` (once) and `npm run build`.
 
+Furniture in the buildings (table, dining chairs, steel shelf) uses CC0 models from Poly Haven via the `fitout-assets` package. The files live in `assets/furniture/` and are bundled into `dist/game.js`. Each has a SHA-384 checksum from the package, and the authors are listed in `assets/furniture/LICENSES.md`. Crates and cabinets are still procedural boxes.
+
 Three.js 0.160.0 is vendored under `vendor/three/` (MIT, see `vendor/three/LICENSE`), so no internet connection is needed.
 
 ## Mission

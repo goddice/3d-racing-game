@@ -4,15 +4,15 @@ A browser first-person shooter built with Three.js. Hold a desert outpost agains
 
 ## Run
 
-The game is static. Serve the repository root with any HTTP server (ES modules and asset loading do not work from `file://`):
+Double-click `index.html` to play. No server or install is needed.
 
-```
-python3 -m http.server 8000
-```
+The game is bundled into `dist/game.js`, a classic script, so it also works from `file://`. Browsers block module scripts and `fetch` from `file://`, which is why the bundle is a plain script.
 
-Then open http://localhost:8000 and click to start.
+Weapon `.glb` models are loaded with `fetch`, which `file://` blocks. To use them, serve the repository root over HTTP instead, for example `python3 -m http.server 8000`, then open http://localhost:8000.
 
-Three.js 0.160.0 is vendored under `vendor/three/` (MIT, see `vendor/three/LICENSE`) and loaded through the import map in `index.html`, so no internet connection is needed.
+After changing anything in `src/`, rebuild the bundle with `npm install` (once) and `npm run build`.
+
+Three.js 0.160.0 is vendored under `vendor/three/` (MIT, see `vendor/three/LICENSE`), so no internet connection is needed.
 
 ## Mission
 

@@ -26,14 +26,6 @@
     #overlay .hint { color: #bfae8a; margin-top: 24px; }
     #gameover { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 48px; color: #ff6b6b; background: rgba(0,0,0,0.5); }
   </style>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "./vendor/three/three.module.js",
-        "three/addons/": "./vendor/three/examples/jsm/"
-      }
-    }
-  </script>
 </head>
 <body>
   <div id="hud">
@@ -68,6 +60,6 @@
     </div>
     <p class="hint">Click to start</p>
   </div>
-  <script type="module" src="./src/game.js"></script>
+  <script src="dist/game.js"></script>
 </body>
 </html>

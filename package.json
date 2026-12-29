@@ -1,0 +1,11 @@
+{
+  "name": "sector-vi",
+  "private": true,
+  "description": "Sector VI browser FPS built with Three.js",
+  "scripts": {
+    "build": "esbuild src/game.js --bundle --format=iife --alias:three=./vendor/three/three.module.js --outfile=dist/game.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

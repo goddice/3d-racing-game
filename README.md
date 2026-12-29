@@ -39,6 +39,7 @@ Wave 1 spawns soldiers and drones, wave 2 adds breachers and tanks, and wave 3 a
 - `index.html` – page, HUD, start overlay, import map
 - `src/game.js` – scene, terrain, buildings, weapons, troop AI, player controls
 - `assets/models/` – optional `.glb` weapon models
+- `assets/images/` – original SVG art: title banner, weapon icons (shown in the HUD), and enemy icons (shown on the start screen)
 
 ## Weapon models
 

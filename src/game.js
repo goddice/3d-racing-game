@@ -29,6 +29,7 @@ const hud = {
   ammo: $('ammo'),
   reserve: $('reserve'),
   weaponName: $('weaponName'),
+  weaponIcon: $('weaponIcon'),
   hit: $('hit'),
   gameover: $('gameover'),
   complete: $('complete'),
@@ -471,6 +472,7 @@ function setWeapon(index) {
   currentWeapon.model.visible = false;
   currentWeapon = w;
   w.model.visible = true;
+  hud.weaponIcon.src = `assets/images/${w.id}.svg`;
   fireCooldown = 0.25;
 }
 
